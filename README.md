@@ -41,5 +41,7 @@ vercel
 vercel --prod
 ```
 
+Production is linked to the GitHub `main` branch. Pushing to `main` triggers a production deployment; pull requests trigger previews.
+
 The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
 
