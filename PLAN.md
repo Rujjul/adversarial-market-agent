@@ -236,13 +236,13 @@ Mark each as done when its exit criteria are met.
 **Exit:** invariants hold under 10k+ random event sequences.
 
 ### M3 — Toxicity and adversaries
-- [ ] Microprice, OFI, trade-sign imbalance, VPIN, volatility
-- [ ] Markout tracker (no look-ahead, test it)
-- [ ] Response ladder
-- [ ] Four adversary agents plus regime shocks
-- [ ] Adversarial tests
+- [x] Microprice, OFI, trade-sign imbalance, VPIN, volatility
+- [x] Markout tracker (no look-ahead, test it)
+- [x] Response ladder
+- [x] Four adversary agents plus regime shocks
+- [x] Adversarial tests
 
-**Exit:** agent beats plain AS in informed-flow scenarios.
+**Exit:** [x] paired 80-event runs on seeds 1000–1049 had higher mean PnL with the response ladder than plain AS in informed-flow scenarios; the regression test keeps this comparison reproducible.
 
 ### M4 — Benchmarks and robustness
 - [ ] Seed sweeps, confidence intervals

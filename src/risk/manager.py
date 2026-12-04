@@ -24,6 +24,7 @@ class RiskManager:
     peak_equity: float = field(init=False)
     current_drawdown: float = field(default=0.0, init=False)
     kill_switch_triggered: bool = field(default=False, init=False)
+    peak_message_count: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         if self.tick_size <= 0:
@@ -150,6 +151,7 @@ class RiskManager:
         if len(self._message_times) + 1 + active_orders_after > self.message_rate_limit:
             return False
         self._message_times.append(now)
+        self.peak_message_count = max(self.peak_message_count, len(self._message_times))
         return True
 
     def record_cancel(self, now: float, active_orders_before: int) -> bool:
@@ -160,6 +162,7 @@ class RiskManager:
         if len(self._message_times) + 1 + remaining_orders > self.message_rate_limit:
             return False
         self._message_times.append(now)
+        self.peak_message_count = max(self.peak_message_count, len(self._message_times))
         return True
 
     def cancel_all(

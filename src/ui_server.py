@@ -15,6 +15,7 @@ def serve_dashboard(host: str = "127.0.0.1", port: int = 8000) -> None:
     status = {
         "seed": metrics.seed,
         "strategy": metrics.strategy,
+        "scenario": metrics.scenario,
         "events": metrics.events,
         "trades": metrics.trades,
         "market_volume": metrics.volume,
@@ -25,6 +26,13 @@ def serve_dashboard(host: str = "127.0.0.1", port: int = 8000) -> None:
         "pnl": metrics.pnl,
         "realized_pnl": metrics.realized_pnl,
         "mid": metrics.final_mid,
+        "toxicity": metrics.toxicity,
+        "order_flow_imbalance": metrics.order_flow_imbalance,
+        "trade_sign_imbalance": metrics.trade_sign_imbalance,
+        "vpin": metrics.vpin,
+        "volatility": metrics.volatility,
+        "markout_averages": metrics.markout_averages,
+        "peak_agent_messages": metrics.peak_agent_messages,
         "bid": snapshot.best_bid,
         "ask": snapshot.best_ask,
     }

@@ -32,6 +32,10 @@
       <div class="card"><small>Realized PnL</small><div id="realized_pnl" class="metric">-</div></div>
       <div class="card"><small>Cash</small><div id="cash" class="metric">-</div></div>
       <div class="card"><small>Final mid</small><div id="mid" class="metric">-</div></div>
+      <div class="card"><small>Toxicity</small><div id="toxicity" class="metric">-</div></div>
+      <div class="card"><small>OFI</small><div id="order_flow_imbalance" class="metric">-</div></div>
+      <div class="card"><small>VPIN</small><div id="vpin" class="metric">-</div></div>
+      <div class="card"><small>1s markout</small><div id="markout" class="metric">-</div></div>
     </div>
     <div class="book">
       <div class="card"><h2 class="bid">Best bid</h2><div id="bid" class="metric">-</div></div>
@@ -44,11 +48,14 @@
         ? 'Avellaneda-Stoikov quoter'
         : 'Fixed-spread baseline';
       document.getElementById('status').textContent =
-        strategy + ' simulated against seeded noise flow';
+        strategy + ' simulated against ' + data.scenario.replaceAll('_', ' ') + ' flow';
       for (const key of ['seed', 'events', 'trades', 'agent_fills', 'agent_volume',
-                         'inventory', 'pnl', 'realized_pnl', 'cash', 'mid']) {
+                         'inventory', 'pnl', 'realized_pnl', 'cash', 'mid',
+                         'toxicity', 'order_flow_imbalance', 'vpin']) {
         document.getElementById(key).textContent = data[key];
       }
+      document.getElementById('markout').textContent =
+        data.markout_averages['1s'] ?? '-';
       document.getElementById('bid').textContent = data.bid ?? '-';
       document.getElementById('ask').textContent = data.ask ?? '-';
     });

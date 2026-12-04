@@ -1,0 +1,6 @@
+name: noise
+agents:
+  - type: noise
+    seed_offset: 0
+shocks: []
+respond_after_each_message: false

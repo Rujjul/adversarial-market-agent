@@ -1,0 +1,14 @@
+name: momentum_ignition
+agents:
+  - type: noise
+    seed_offset: 0
+  - type: momentum
+    seed_offset: 202
+    parameters:
+      cycle_events: 20
+      buy_phase_events: 8
+      trade_every_events: 2
+      size: 3
+      aggressive_offset_ticks: 2
+shocks: []
+respond_after_each_message: false

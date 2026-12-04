@@ -1,0 +1,23 @@
+name: informed_flow
+agents:
+  - type: noise
+    seed_offset: 0
+  - type: informed
+    seed_offset: 101
+    parameters:
+      size: 8
+      aggressive_offset_ticks: 2
+shocks:
+  - at_event: 20
+    direction: 1
+    size: 15
+    aggressive_offset_ticks: 4
+  - at_event: 40
+    direction: -1
+    size: 15
+    aggressive_offset_ticks: 4
+  - at_event: 60
+    direction: 1
+    size: 15
+    aggressive_offset_ticks: 4
+respond_after_each_message: false

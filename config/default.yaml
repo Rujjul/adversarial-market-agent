@@ -28,11 +28,40 @@ strategy:
   minimum_half_spread_ticks: 1
   quote_size: 5
   quote_refresh_events: 5
-  response_cooldown_seconds: 1.0
+  signal_volatility_scale: 0.2
+
+signals:
+  trade_imbalance_window: 20
+  volume_bucket_size: 10
+  vpin_window_buckets: 5
+  volatility_ewma_alpha: 0.2
+  depth_age_tau_seconds: 2.0
+  cancel_window_seconds: 5.0
+  cancel_penalty_weight: 1.0
+  toxicity_weights:
+    ofi: 0.3
+    trade_sign: 0.4
+    vpin: 0.3
+  markout_horizons_seconds: [1.0, 5.0, 30.0]
+
+response_ladder:
+  enabled: true
+  widen_threshold: 0.25
+  size_reduce_threshold: 0.4
+  skew_threshold: 0.55
+  pull_threshold: 0.85
+  max_widen_ticks: 2
+  reduced_size_multiplier: 0.5
+  toxic_side_size_multiplier: 0.5
+  max_skew_ticks: 2
+  cooldown_seconds: 5.0
+  reentry_steps: 5
+  reentry_widen_ticks: 2
 
 simulation:
   demo_events: 500
   event_interval_seconds: 1.0
+  scenario: noise
   noise:
     price_offset_ticks: [-2, -1, 0, 1, 2]
     min_order_size: 1

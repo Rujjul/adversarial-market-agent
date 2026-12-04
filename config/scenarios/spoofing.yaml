@@ -1,0 +1,11 @@
+name: spoofing
+agents:
+  - type: noise
+    seed_offset: 0
+  - type: spoofer
+    seed_offset: 303
+    parameters:
+      interval_events: 3
+      size: 40
+shocks: []
+respond_after_each_message: false

@@ -1,0 +1,38 @@
+name: mixed_flow
+agents:
+  - type: noise
+    seed_offset: 0
+  - type: informed
+    seed_offset: 101
+    parameters:
+      size: 8
+      aggressive_offset_ticks: 2
+  - type: momentum
+    seed_offset: 202
+    parameters:
+      cycle_events: 20
+      buy_phase_events: 8
+      trade_every_events: 3
+      size: 3
+      aggressive_offset_ticks: 2
+  - type: spoofer
+    seed_offset: 303
+    parameters:
+      interval_events: 5
+      size: 30
+  - type: quote_stuffer
+    seed_offset: 404
+    parameters:
+      orders_per_event: 2
+      retained_orders: 2
+      price_offset_ticks: [-2, -1, 0, 1, 2]
+shocks:
+  - at_event: 20
+    direction: 1
+    size: 15
+    aggressive_offset_ticks: 4
+  - at_event: 40
+    direction: -1
+    size: 15
+    aggressive_offset_ticks: 4
+respond_after_each_message: false

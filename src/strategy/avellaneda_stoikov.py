@@ -38,12 +38,16 @@ class AvellanedaStoikovQuoter:
         inventory: int,
         elapsed_seconds: float,
         tick_size: float,
+        volatility: float | None = None,
     ) -> tuple[float, float]:
         if fair_price <= 0 or tick_size <= 0 or elapsed_seconds < 0:
             raise ValueError("Fair price and tick must be positive; elapsed time cannot be negative")
+        sigma = self.volatility if volatility is None else volatility
+        if sigma < 0:
+            raise ValueError("Volatility cannot be negative")
         remaining = max(0.0, self.horizon_seconds - elapsed_seconds)
         risk_term = (
-            self.risk_aversion * self.volatility**2 * remaining
+            self.risk_aversion * sigma**2 * remaining
         )
         reservation_price = fair_price - inventory * risk_term
         full_spread = risk_term + (
@@ -64,18 +68,25 @@ class AvellanedaStoikovQuoter:
         elapsed_seconds: float,
         tick_size: float,
         order_id_prefix: str,
+        fair_price: float | None = None,
+        volatility: float | None = None,
     ) -> tuple[Order | None, Order | None]:
         if snapshot.best_bid is None or snapshot.best_ask is None:
             return None, None
         if inventory < -self.position_limit or inventory > self.position_limit:
             return None, None
 
-        fair_price = (snapshot.best_bid + snapshot.best_ask) / 2.0
+        fair_price = (
+            (snapshot.best_bid + snapshot.best_ask) / 2.0
+            if fair_price is None
+            else fair_price
+        )
         reservation, half_spread = self.reservation_price_and_half_spread(
             fair_price,
             inventory,
             elapsed_seconds,
             tick_size,
+            volatility,
         )
         bid_price = (
             math.floor((reservation - half_spread) / tick_size + 1e-12) * tick_size

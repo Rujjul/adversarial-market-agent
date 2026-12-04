@@ -45,5 +45,5 @@ Production is linked to the GitHub `main` branch. Pushing to `main` triggers a p
 
 The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
 
-The configured demo runs an Avellaneda–Stoikov quoter against seeded noise flow, applies the R1–R7 risk manager, and reports market activity, agent fills, inventory, realized PnL, and marked PnL. Set `strategy.model` to `fixed_spread` in `config/default.yaml` to run the M1 comparison baseline.
+The configured demo runs an Avellaneda–Stoikov quoter against seeded noise flow, applies the R1–R7 risk manager, and reports market activity, agent fills, inventory, PnL, toxicity signals, and markouts. Select a deterministic adversarial scenario with `run_demo(..., scenario_name="informed_flow")`; scenario definitions live in `config/scenarios/`. Set `strategy.model` to `fixed_spread` in `config/default.yaml` to run the M1 comparison baseline.
 

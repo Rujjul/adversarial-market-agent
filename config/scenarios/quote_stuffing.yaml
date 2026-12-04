@@ -1,0 +1,14 @@
+name: quote_stuffing
+agents:
+  - type: noise
+    seed_offset: 0
+  - type: quote_stuffer
+    seed_offset: 404
+    parameters:
+      orders_per_event: 8
+      retained_orders: 4
+      price_offset_ticks: [-2, -1, 0, 1, 2]
+shocks: []
+risk_overrides:
+  message_rate_limit: 12
+respond_after_each_message: true

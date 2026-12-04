@@ -1,0 +1,14 @@
+name: regime_shock
+agents:
+  - type: noise
+    seed_offset: 0
+shocks:
+  - at_event: 20
+    direction: 1
+    size: 25
+    aggressive_offset_ticks: 5
+  - at_event: 40
+    direction: -1
+    size: 25
+    aggressive_offset_ticks: 5
+respond_after_each_message: false
