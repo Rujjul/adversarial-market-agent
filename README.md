@@ -1,0 +1,32 @@
+# Adversarial Market-Making Agent
+
+## Requirements
+
+- Python 3.12
+- GNU Make
+- `uv`
+- Docker for the container build
+
+## Run
+
+```powershell
+make run
+```
+
+## Development
+
+```powershell
+make test
+make lint
+make bench
+```
+
+For the container:
+
+```powershell
+make docker-build
+make docker-run
+```
+
+The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
+

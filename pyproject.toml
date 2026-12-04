@@ -1,0 +1,32 @@
+[project]
+name = "adversarial-market-agent"
+version = "0.1.0"
+description = "Adversarial market-making agent and deterministic simulator"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy==2.3.2",
+  "pyyaml==6.0.2",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis==6.136.9",
+  "mypy==1.17.1",
+  "pytest==8.4.2",
+  "pytest-benchmark==5.1.0",
+  "ruff==0.12.12",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
