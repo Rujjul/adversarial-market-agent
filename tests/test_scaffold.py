@@ -9,4 +9,4 @@ def test_main_import_runs() -> None:
         capture_output=True,
         text=True,
     )
-    assert "scaffold" in result.stdout
+    assert "M1" in result.stdout

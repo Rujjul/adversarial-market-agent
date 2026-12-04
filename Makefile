@@ -1,4 +1,4 @@
-.PHONY: run test bench lint format clean docker-build docker-run
+.PHONY: run test bench lint format clean docker-build docker-run ui
 
 UV := uv
 
@@ -9,7 +9,10 @@ test:
 	$(UV) run pytest
 
 bench:
-	$(UV) run python scripts/bench.py
+	$(UV) run python -m scripts.bench
+
+ui:
+	$(UV) run python -m src.ui_server
 
 lint:
 	$(UV) run ruff check .

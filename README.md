@@ -21,6 +21,12 @@ make lint
 make bench
 ```
 
+Open the M1 dashboard:
+
+```powershell
+make ui
+```
+
 For the container:
 
 ```powershell

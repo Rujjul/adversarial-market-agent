@@ -14,5 +14,5 @@ COPY tests ./tests
 RUN pip install --no-cache-dir uv==0.7.21 \
     && uv sync --frozen --no-dev
 
-CMD ["uv", "run", "python", "-m", "src.main"]
+CMD ["/app/.venv/bin/python", "-m", "src.main"]
 
