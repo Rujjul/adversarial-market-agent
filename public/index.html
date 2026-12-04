@@ -8,7 +8,7 @@
     body { font-family: Segoe UI, Arial, sans-serif; background: #08111f; color: #dce7f5; margin: 0; }
     main { max-width: 980px; margin: auto; padding: 36px 20px; }
     .card { background: #111e31; border: 1px solid #233a57; border-radius: 12px; padding: 20px; margin: 12px 0; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .metric { font-size: 28px; font-weight: 700; color: #67d6a4; }
     small { color: #91a4bd; }
     .book { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -24,7 +24,13 @@
     <div class="grid">
       <div class="card"><small>Seed</small><div id="seed" class="metric">-</div></div>
       <div class="card"><small>Events</small><div id="events" class="metric">-</div></div>
-      <div class="card"><small>Trades</small><div id="trades" class="metric">-</div></div>
+      <div class="card"><small>Market trades</small><div id="trades" class="metric">-</div></div>
+      <div class="card"><small>Agent fills</small><div id="agent_fills" class="metric">-</div></div>
+      <div class="card"><small>Agent volume</small><div id="agent_volume" class="metric">-</div></div>
+      <div class="card"><small>Inventory</small><div id="inventory" class="metric">-</div></div>
+      <div class="card"><small>Marked PnL</small><div id="pnl" class="metric">-</div></div>
+      <div class="card"><small>Realized PnL</small><div id="realized_pnl" class="metric">-</div></div>
+      <div class="card"><small>Cash</small><div id="cash" class="metric">-</div></div>
       <div class="card"><small>Final mid</small><div id="mid" class="metric">-</div></div>
     </div>
     <div class="book">
@@ -34,8 +40,10 @@
   </main>
   <script>
     fetch('/api/status').then(response => response.json()).then(data => {
-      document.getElementById('status').textContent = 'Simulated successfully with the seeded noise trader';
-      for (const key of ['seed', 'events', 'trades', 'mid']) {
+      document.getElementById('status').textContent =
+        'Fixed-spread baseline simulated against seeded noise flow';
+      for (const key of ['seed', 'events', 'trades', 'agent_fills', 'agent_volume',
+                         'inventory', 'pnl', 'realized_pnl', 'cash', 'mid']) {
         document.getElementById(key).textContent = data[key];
       }
       document.getElementById('bid').textContent = data.bid ?? '-';

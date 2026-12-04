@@ -45,3 +45,5 @@ Production is linked to the GitHub `main` branch. Pushing to `main` triggers a p
 
 The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
 
+The M1 demo runs a fixed-spread quoter against seeded noise flow and reports market activity, agent fills, inventory, realized PnL, and marked PnL. Its basic risk gate caps order size and worst-case inventory exposure; the full R1-R8 risk controls are the next milestone.
+

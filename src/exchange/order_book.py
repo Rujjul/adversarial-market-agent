@@ -5,6 +5,8 @@ from src.models import Order, Side, Trade
 
 class LimitOrderBook:
     def __init__(self, tick_size: float) -> None:
+        if tick_size <= 0:
+            raise ValueError("Tick size must be positive")
         self.tick_size = tick_size
         self._bids: dict[float, list[Order]] = defaultdict(list)
         self._asks: dict[float, list[Order]] = defaultdict(list)
@@ -13,7 +15,7 @@ class LimitOrderBook:
     def add(self, order: Order, timestamp: int) -> list[Trade]:
         if order.price <= 0 or order.size <= 0:
             raise ValueError("Order price and size must be positive")
-        if order.price % self.tick_size != 0:
+        if abs(order.price / self.tick_size - round(order.price / self.tick_size)) > 1e-9:
             raise ValueError("Order price must align with the tick size")
 
         remaining = order.size
@@ -89,4 +91,8 @@ class LimitOrderBook:
     def side_size(self, side: Side, price: float) -> int:
         book = self._bids if side == Side.BUY else self._asks
         return sum(order.size for order in book.get(price, []))
+
+    @property
+    def open_orders(self) -> tuple[Order, ...]:
+        return tuple(self._orders.values())
 

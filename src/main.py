@@ -6,12 +6,12 @@ from src.config import load_config
 
 def main() -> None:
     config = load_config()
-    seed = int(config["seed"])
-    tick_size = float(config["market"]["tick_size"])
-    _, _, metrics = run_demo(seed, tick_size, 500)
+    _, _, metrics = run_demo(config)
     print(
         f"M1 seed={metrics.seed} events={metrics.events} "
-        f"trades={metrics.trades} volume={metrics.volume} "
+        f"trades={metrics.trades} market_volume={metrics.volume} "
+        f"agent_fills={metrics.agent_fills} agent_volume={metrics.agent_volume} "
+        f"inventory={metrics.inventory} pnl={metrics.pnl:.2f} "
         f"final_mid={metrics.final_mid:.2f}"
     )
 

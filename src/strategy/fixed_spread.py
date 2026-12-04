@@ -6,7 +6,12 @@ class FixedSpreadQuoter:
         self.quote_size = quote_size
         self.half_spread_ticks = half_spread_ticks
 
-    def quote(self, snapshot: BookSnapshot, tick_size: float) -> tuple[Order, Order]:
+    def quote(
+        self,
+        snapshot: BookSnapshot,
+        tick_size: float,
+        order_id_prefix: str = "agent",
+    ) -> tuple[Order, Order]:
         if snapshot.best_bid is None or snapshot.best_ask is None:
             raise ValueError("Cannot quote without a two-sided market")
         mid = (snapshot.best_bid + snapshot.best_ask) / 2
@@ -17,6 +22,6 @@ class FixedSpreadQuoter:
             bid_price = round((mid - offset) / tick_size) * tick_size
             ask_price = round((mid + offset) / tick_size) * tick_size
         return (
-            Order("agent-bid", Side.BUY, bid_price, self.quote_size),
-            Order("agent-ask", Side.SELL, ask_price, self.quote_size),
+            Order(f"{order_id_prefix}-bid", Side.BUY, bid_price, self.quote_size),
+            Order(f"{order_id_prefix}-ask", Side.SELL, ask_price, self.quote_size),
         )

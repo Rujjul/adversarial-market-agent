@@ -4,6 +4,9 @@ market:
   tick_size: 1.0
   lot_size: 1
   starting_cash: 100000.0
+  initial_mid_price: 100.0
+  initial_half_spread_ticks: 1
+  initial_liquidity_size: 10
 
 risk:
   position_limit: 100
@@ -17,7 +20,16 @@ risk:
 strategy:
   inventory_risk_aversion: 0.1
   volatility_target: 0.01
-  base_half_spread_ticks: 2
+  base_half_spread_ticks: 1
   minimum_half_spread_ticks: 1
+  quote_size: 5
+  quote_refresh_events: 5
   response_cooldown_seconds: 1.0
+
+simulation:
+  demo_events: 500
+  noise:
+    price_offset_ticks: [-2, -1, 0, 1, 2]
+    min_order_size: 1
+    max_order_size: 3
 
