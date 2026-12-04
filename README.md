@@ -34,5 +34,12 @@ make docker-build
 make docker-run
 ```
 
+Deploy the dashboard to Vercel:
+
+```powershell
+vercel
+vercel --prod
+```
+
 The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
 
