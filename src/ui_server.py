@@ -56,7 +56,7 @@ def serve_dashboard(host: str = "127.0.0.1", port: int = 8000) -> None:
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     webbrowser.open(f"http://{host}:{port}")
-    print(f"M1 dashboard: http://{host}:{port}")
+    print(f"Market-making dashboard: http://{host}:{port}")
     print("Press Ctrl+C to stop")
     try:
         thread.join()
