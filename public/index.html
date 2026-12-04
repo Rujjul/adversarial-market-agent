@@ -40,8 +40,11 @@
   </main>
   <script>
     fetch('/api/status').then(response => response.json()).then(data => {
+      const strategy = data.strategy === 'avellaneda_stoikov'
+        ? 'Avellaneda-Stoikov quoter'
+        : 'Fixed-spread baseline';
       document.getElementById('status').textContent =
-        'Fixed-spread baseline simulated against seeded noise flow';
+        strategy + ' simulated against seeded noise flow';
       for (const key of ['seed', 'events', 'trades', 'agent_fills', 'agent_volume',
                          'inventory', 'pnl', 'realized_pnl', 'cash', 'mid']) {
         document.getElementById(key).textContent = data[key];

@@ -14,6 +14,7 @@ def serve_dashboard(host: str = "127.0.0.1", port: int = 8000) -> None:
     snapshot = simulator.snapshot()
     status = {
         "seed": metrics.seed,
+        "strategy": metrics.strategy,
         "events": metrics.events,
         "trades": metrics.trades,
         "market_volume": metrics.volume,

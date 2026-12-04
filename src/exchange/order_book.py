@@ -12,7 +12,7 @@ class LimitOrderBook:
         self._asks: dict[float, list[Order]] = defaultdict(list)
         self._orders: dict[str, Order] = {}
 
-    def add(self, order: Order, timestamp: int) -> list[Trade]:
+    def add(self, order: Order, timestamp: float) -> list[Trade]:
         if order.price <= 0 or order.size <= 0:
             raise ValueError("Order price and size must be positive")
         if abs(order.price / self.tick_size - round(order.price / self.tick_size)) > 1e-9:

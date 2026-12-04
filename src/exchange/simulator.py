@@ -4,16 +4,19 @@ from src.models import BookSnapshot, Order, Side, Trade
 
 
 class Simulator(ExchangeAdapter):
-    def __init__(self, tick_size: float, timestamp: int = 0) -> None:
+    def __init__(self, tick_size: float, timestamp: float = 0.0) -> None:
         self.book = LimitOrderBook(tick_size)
         self.timestamp = timestamp
 
+    def advance_time(self, seconds: float) -> None:
+        if seconds < 0:
+            raise ValueError("Simulator time cannot move backwards")
+        self.timestamp += seconds
+
     def submit(self, order: Order) -> list[Trade]:
-        self.timestamp += 1
         return self.book.add(order, self.timestamp)
 
     def cancel(self, order_id: str) -> bool:
-        self.timestamp += 1
         return self.book.cancel(order_id)
 
     def snapshot(self) -> BookSnapshot:

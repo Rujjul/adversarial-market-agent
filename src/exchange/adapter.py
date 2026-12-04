@@ -5,6 +5,10 @@ from src.models import BookSnapshot, Order, Trade
 
 class ExchangeAdapter(ABC):
     @abstractmethod
+    def advance_time(self, seconds: float) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
     def submit(self, order: Order) -> list[Trade]:
         raise NotImplementedError
 

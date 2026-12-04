@@ -17,7 +17,7 @@ class Order:
 
 @dataclass(frozen=True, slots=True)
 class Trade:
-    timestamp: int
+    timestamp: float
     buy_order_id: str
     sell_order_id: str
     price: float
@@ -26,7 +26,7 @@ class Trade:
 
 @dataclass(frozen=True, slots=True)
 class BookSnapshot:
-    timestamp: int
+    timestamp: float
     best_bid: float | None
     best_ask: float | None
     bid_size: int

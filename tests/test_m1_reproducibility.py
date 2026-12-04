@@ -20,6 +20,7 @@ def test_repeated_demo_seed_is_identical() -> None:
 def test_demo_has_two_sided_seeded_book() -> None:
     config = load_config()
     config["seed"] = 7
+    config["strategy"]["model"] = "fixed_spread"
     simulator, _, metrics = run_demo(config, events=100)
     snapshot = simulator.snapshot()
 
@@ -40,7 +41,23 @@ def test_demo_has_two_sided_seeded_book() -> None:
     assert all(order.size <= config["risk"]["max_order_size"] for order in agent_orders)
 
 
-def test_baseline_pnl_matches_cash_and_marked_inventory() -> None:
+def test_as_demo_records_agent_fills_and_obeys_position_limit() -> None:
+    config = load_config()
+    simulator, _, metrics = run_demo(config)
+    agent_orders = [
+        order
+        for order in simulator.book.open_orders
+        if order.order_id.startswith("agent-")
+    ]
+    resting_buys = sum(order.size for order in agent_orders if order.side == Side.BUY)
+    resting_sells = sum(order.size for order in agent_orders if order.side == Side.SELL)
+
+    assert metrics.agent_fills > 0
+    assert metrics.inventory + resting_buys <= config["risk"]["position_limit"]
+    assert metrics.inventory - resting_sells >= -config["risk"]["position_limit"]
+
+
+def test_marked_pnl_matches_cash_and_inventory() -> None:
     config = load_config()
     simulator, _, metrics = run_demo(config, events=100)
     snapshot = simulator.snapshot()

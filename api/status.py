@@ -12,6 +12,7 @@ class handler(BaseHTTPRequestHandler):
         snapshot = simulator.snapshot()
         payload = json.dumps({
             "seed": metrics.seed,
+            "strategy": metrics.strategy,
             "events": metrics.events,
             "trades": metrics.trades,
             "market_volume": metrics.volume,

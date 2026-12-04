@@ -21,7 +21,7 @@ make lint
 make bench
 ```
 
-Open the M1 dashboard:
+Open the simulator dashboard:
 
 ```powershell
 make ui
@@ -45,5 +45,5 @@ Production is linked to the GitHub `main` branch. Pushing to `main` triggers a p
 
 The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
 
-The M1 demo runs a fixed-spread quoter against seeded noise flow and reports market activity, agent fills, inventory, realized PnL, and marked PnL. Its basic risk gate caps order size and worst-case inventory exposure; the full R1-R8 risk controls are the next milestone.
+The configured demo runs an Avellaneda–Stoikov quoter against seeded noise flow, applies the R1–R7 risk manager, and reports market activity, agent fills, inventory, realized PnL, and marked PnL. Set `strategy.model` to `fixed_spread` in `config/default.yaml` to run the M1 comparison baseline.
 

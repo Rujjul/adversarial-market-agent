@@ -219,19 +219,19 @@ Mark each as done when its exit criteria are met.
 **Exit:** clean Docker build works from day one. Keep it working.
 
 ### M1 — Simulator and baseline
-- [ ] Limit order book with price-time priority
-- [ ] Adapter interface, with the simulator as the first implementation
-- [ ] Noise-trader flow generator, seeded
-- [ ] Fixed-spread baseline quoter plus PnL accounting
-- [ ] Unit tests for matching and accounting
+- [x] Limit order book with price-time priority
+- [x] Adapter interface, with the simulator as the first implementation
+- [x] Noise-trader flow generator, seeded
+- [x] Fixed-spread baseline quoter plus PnL accounting
+- [x] Unit tests for matching and accounting
 
 **Exit:** baseline runs end to end and is deterministic.
 
 ### M2 — Risk layer and AS quoting
-- [ ] Full risk layer (R1–R7)
-- [ ] AS reservation price and spread
-- [ ] Hypothesis invariant tests passing
-- [ ] Config-driven parameters
+- [x] Full risk layer (R1–R7)
+- [x] AS reservation price and spread
+- [x] Hypothesis invariant tests passing
+- [x] Config-driven parameters
 
 **Exit:** invariants hold under 10k+ random event sequences.
 
