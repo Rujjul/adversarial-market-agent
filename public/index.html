@@ -3,62 +3,975 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Adversarial Market-Making Demo</title>
+  <meta name="theme-color" content="#0a1110">
+  <meta name="description" content="Explore a risk-controlled market-making simulation.">
+  <title>Market Studio — Market-making simulator</title>
   <style>
-    body { font-family: Segoe UI, Arial, sans-serif; background: #08111f; color: #dce7f5; margin: 0; }
-    main { max-width: 980px; margin: auto; padding: 36px 20px; }
-    .card { background: #111e31; border: 1px solid #233a57; border-radius: 12px; padding: 20px; margin: 12px 0; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .metric { font-size: 28px; font-weight: 700; color: #67d6a4; }
-    small { color: #91a4bd; }
-    .book { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .bid { color: #67d6a4; }
-    .ask { color: #ff8a8a; }
-    @media (max-width: 700px) { .grid { grid-template-columns: 1fr 1fr; } }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --canvas: #0a1110;
+      --surface: #111b19;
+      --surface-raised: #172320;
+      --line: #2a3a34;
+      --muted: #9caaa2;
+      --text: #eef4ed;
+      --lime: #d3f36b;
+      --mint: #86e0bd;
+      --coral: #ff9a86;
+      --amber: #f0c77a;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 85% 4%, rgb(91 139 103 / 15%), transparent 34rem),
+        radial-gradient(ellipse at 8% 30%, rgb(211 243 107 / 5%), transparent 30rem),
+        linear-gradient(90deg, rgb(255 255 255 / 2%) 1px, transparent 1px),
+        linear-gradient(rgb(255 255 255 / 2%) 1px, transparent 1px),
+        var(--canvas);
+      background-size: auto, auto, 40px 40px, 40px 40px, auto;
+    }
+
+    button, a { font: inherit; }
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--lime);
+      outline-offset: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      z-index: 5;
+      top: 12px;
+      left: 12px;
+      padding: 10px 14px;
+      transform: translateY(-160%);
+      border-radius: 10px;
+      color: var(--canvas);
+      background: var(--lime);
+    }
+
+    .skip-link:focus { transform: translateY(0); }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      width: min(1200px, calc(100% - 48px));
+      min-height: 82px;
+      margin: 0 auto;
+      border-bottom: 1px solid rgb(156 170 162 / 16%);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgb(211 243 107 / 40%);
+      border-radius: 14px;
+      color: var(--lime);
+      background: linear-gradient(145deg, rgb(211 243 107 / 15%), rgb(134 224 189 / 5%));
+    }
+
+    .brand-copy { display: grid; gap: 2px; }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: .11em; }
+    .brand-caption { color: var(--muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    .environment-tag, .connection-tag, .run-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgb(17 27 25 / 70%);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .tag-dot, .status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 12px rgb(211 243 107 / 60%);
+    }
+
+    .refresh-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid rgb(211 243 107 / 45%);
+      border-radius: 12px;
+      color: var(--canvas);
+      background: var(--lime);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+      transition: transform 150ms ease, filter 150ms ease;
+    }
+
+    .refresh-button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .refresh-button:disabled { cursor: progress; opacity: .8; }
+    .refresh-button.is-loading svg { animation: spin 900ms linear infinite; }
+
+    main {
+      width: min(1200px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 38px 0 24px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(330px, .82fr);
+      align-items: stretch;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 290px;
+      padding: 18px 0 22px;
+    }
+
+    .eyebrow, .section-kicker {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 18px 0 14px;
+      font-size: clamp(38px, 6vw, 66px);
+      font-weight: 720;
+      letter-spacing: -.055em;
+      line-height: .99;
+    }
+
+    h1 span {
+      color: var(--lime);
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 500;
+      font-style: italic;
+      letter-spacing: -.065em;
+    }
+
+    .hero-description {
+      max-width: 510px;
+      margin: 0;
+      color: #b6c2ba;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .run-context {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .context-divider { width: 3px; height: 3px; border-radius: 50%; background: #64746b; }
+    .context-value { color: var(--text); font-weight: 650; }
+
+    .book-card, .panel, .metric-card, .activity-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgb(23 35 32 / 96%), rgb(15 24 22 / 96%));
+      box-shadow: 0 16px 42px rgb(0 0 0 / 15%);
+    }
+
+    .book-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 290px;
+      overflow: hidden;
+      padding: 22px;
+    }
+
+    .book-card::before {
+      position: absolute;
+      top: -100px;
+      right: -72px;
+      width: 230px;
+      height: 230px;
+      border: 1px solid rgb(211 243 107 / 10%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 24px rgb(211 243 107 / 2%), 0 0 0 48px rgb(211 243 107 / 2%);
+      content: "";
+      pointer-events: none;
+    }
+
+    .book-heading, .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .book-heading h2, .panel-heading h2 {
+      margin: 4px 0 0;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+    }
+
+    .book-heading .section-kicker, .panel-heading .section-kicker { font-size: 10px; }
+
+    .quote-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      margin: 24px 0 18px;
+    }
+
+    .quote-side {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgb(8 17 16 / 42%);
+    }
+
+    .quote-side-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .13em;
+    }
+
+    .quote-side-label::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+    }
+
+    .quote-side.bid .quote-side-label, .quote-side.bid .quote-price { color: var(--mint); }
+    .quote-side.ask .quote-side-label, .quote-side.ask .quote-price { color: var(--coral); }
+    .quote-price {
+      display: block;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+      font-size: clamp(25px, 3vw, 34px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      letter-spacing: -.04em;
+    }
+
+    .spread-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .spread-rule {
+      position: relative;
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, var(--mint), #53645a 50%, var(--coral));
+    }
+
+    .spread-rule::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--lime);
+      content: "";
+    }
+
+    .snapshot-status {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      margin: 0 0 26px;
+      padding: 0 14px;
+      border: 1px solid rgb(134 224 189 / 23%);
+      border-radius: 12px;
+      color: #c3d6c9;
+      background: rgb(134 224 189 / 6%);
+      font-size: 12px;
+    }
+
+    .snapshot-status.is-error {
+      border-color: rgb(255 154 134 / 45%);
+      color: #ffd1c8;
+      background: rgb(255 154 134 / 8%);
+    }
+
+    .snapshot-status.is-error .status-dot { background: var(--coral); box-shadow: none; }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 34px 0 14px;
+    }
+
+    .section-heading h2 {
+      margin: 6px 0 0;
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -.035em;
+    }
+
+    .section-note { margin: 0; color: var(--muted); font-size: 12px; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      position: relative;
+      min-width: 0;
+      min-height: 154px;
+      overflow: hidden;
+      padding: 19px;
+    }
+
+    .metric-card::after {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--lime), transparent 75%);
+      content: "";
+      opacity: .7;
+    }
+
+    .metric-card-label, .activity-label, .signal-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric-value {
+      display: block;
+      margin-top: 16px;
+      overflow-wrap: anywhere;
+      font-size: clamp(28px, 3.2vw, 38px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 720;
+      letter-spacing: -.045em;
+      line-height: 1;
+    }
+
+    .value-positive { color: var(--mint); }
+    .value-negative { color: var(--coral); }
+    .value-neutral { color: var(--lime); }
+    .metric-foot { display: block; margin-top: 12px; color: #84938a; font-size: 11px; }
+
+    .activity-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .activity-card { min-width: 0; padding: 16px; }
+    .activity-value {
+      display: block;
+      margin-top: 9px;
+      font-size: 23px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -.035em;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      gap: 14px;
+    }
+
+    .panel { min-width: 0; padding: 20px; }
+    .panel-heading { margin-bottom: 22px; }
+    .panel-heading h2 { font-size: 17px; }
+    .panel-caption { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+    .meter-row + .meter-row { margin-top: 19px; }
+    .meter-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .meter-meta span:first-child { color: #c4cec7; }
+    .meter-value { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 650; }
+    .meter-track { height: 7px; overflow: hidden; border-radius: 999px; background: #26352f; }
+    .meter-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mint), var(--lime));
+      transition: width 350ms ease;
+    }
+
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .signal-tile {
+      min-width: 0;
+      min-height: 94px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgb(8 17 16 / 36%);
+    }
+
+    .signal-value {
+      display: block;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -.025em;
+    }
+
+    .risk-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-top: 14px;
+      padding: 17px 19px;
+      border: 1px solid rgb(211 243 107 / 22%);
+      border-radius: 14px;
+      background: linear-gradient(100deg, rgb(211 243 107 / 7%), rgb(134 224 189 / 3%));
+    }
+
+    .risk-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--lime);
+      background: rgb(211 243 107 / 12%);
+    }
+
+    .risk-note strong { display: block; margin-top: 1px; font-size: 13px; }
+    .risk-note p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: min(1200px, calc(100% - 48px));
+      margin: 4px auto 0;
+      padding: 20px 0 28px;
+      border-top: 1px solid rgb(156 170 162 / 16%);
+      color: #84938a;
+      font-size: 11px;
+    }
+
+    .footer-status { display: inline-flex; align-items: center; gap: 8px; }
+    .footer-status .tag-dot { width: 6px; height: 6px; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(280px, .85fr); gap: 16px; }
+      .book-card { padding: 18px; }
+      .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 700px) {
+      .topbar, main, footer { width: min(100% - 32px, 560px); }
+      .topbar { min-height: 72px; }
+      .environment-tag { display: none; }
+      .refresh-button { min-height: 38px; padding: 0 11px; font-size: 12px; }
+      main { padding-top: 22px; }
+      .hero { grid-template-columns: 1fr; gap: 14px; }
+      .hero-copy { min-height: 0; padding: 20px 0 10px; }
+      h1 { margin-top: 14px; font-size: clamp(42px, 12vw, 58px); }
+      .book-card { min-height: 250px; }
+      .metric-grid { grid-template-columns: 1fr; gap: 10px; }
+      .metric-card { min-height: 132px; }
+      .metric-value { margin-top: 13px; font-size: 32px; }
+      .insights-grid { grid-template-columns: 1fr; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 6px; margin-top: 28px; }
+      footer { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (max-width: 420px) {
+      .topbar, main, footer { width: calc(100% - 28px); }
+      .brand-mark { width: 38px; height: 38px; }
+      .brand-name { font-size: 13px; }
+      .brand-caption { font-size: 9px; }
+      .topbar-actions { gap: 8px; }
+      .connection-tag { min-height: 31px; padding: 0 8px; font-size: 9px; }
+      .refresh-button { gap: 6px; padding: 0 9px; }
+      .book-card, .panel { padding: 16px; }
+      .quote-grid { gap: 8px; }
+      .quote-side { padding: 13px 10px; }
+      .quote-side-label { font-size: 9px; }
+      .quote-price { font-size: 27px; }
+      .activity-grid { gap: 8px; }
+      .activity-card { padding: 13px; }
+      .activity-value { font-size: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Avellaneda-Stoikov Risk-Controlled Demo</h1>
-    <div id="status" class="card">Loading run...</div>
-    <div class="grid">
-      <div class="card"><small>Seed</small><div id="seed" class="metric">-</div></div>
-      <div class="card"><small>Events</small><div id="events" class="metric">-</div></div>
-      <div class="card"><small>Market trades</small><div id="trades" class="metric">-</div></div>
-      <div class="card"><small>Agent fills</small><div id="agent_fills" class="metric">-</div></div>
-      <div class="card"><small>Agent volume</small><div id="agent_volume" class="metric">-</div></div>
-      <div class="card"><small>Inventory</small><div id="inventory" class="metric">-</div></div>
-      <div class="card"><small>Marked PnL</small><div id="pnl" class="metric">-</div></div>
-      <div class="card"><small>Realized PnL</small><div id="realized_pnl" class="metric">-</div></div>
-      <div class="card"><small>Cash</small><div id="cash" class="metric">-</div></div>
-      <div class="card"><small>Final mid</small><div id="mid" class="metric">-</div></div>
-      <div class="card"><small>Toxicity</small><div id="toxicity" class="metric">-</div></div>
-      <div class="card"><small>OFI</small><div id="order_flow_imbalance" class="metric">-</div></div>
-      <div class="card"><small>VPIN</small><div id="vpin" class="metric">-</div></div>
-      <div class="card"><small>1s markout</small><div id="markout" class="metric">-</div></div>
+  <a class="skip-link" href="#main-content">Skip to dashboard</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Market Studio home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none">
+          <path d="M3 16.5 8.2 11l3.6 3.4L20.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.5 5.5h5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8.2" cy="11" r="1.5" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-name">MARKET STUDIO</span>
+        <span class="brand-caption">Market-making lab</span>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <span class="environment-tag"><span class="tag-dot"></span>Simulation only</span>
+      <span id="connection-tag" class="connection-tag"><span class="status-dot"></span><span id="connection-label">Loading</span></span>
+      <button id="refresh-button" class="refresh-button" type="button" aria-label="Refresh simulation snapshot">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="M16.2 8A6.5 6.5 0 0 0 4.8 5.5L3.5 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3.5 3.8V7h3.2M3.8 12A6.5 6.5 0 0 0 15.2 14.5l1.3-1.5m0 3.2V13h-3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Refresh</span>
+      </button>
     </div>
-    <div class="book">
-      <div class="card"><h2 class="bid">Best bid</h2><div id="bid" class="metric">-</div></div>
-      <div class="card"><h2 class="ask">Best ask</h2><div id="ask" class="metric">-</div></div>
-    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="tag-dot"></span>Deterministic market simulation</p>
+        <h1 id="page-title">Liquidity with<br><span>an edge.</span></h1>
+        <p class="hero-description">
+          A clear look at how the market maker quotes, manages inventory, and responds to changing flow.
+          One seeded run, with every order behind the risk layer.
+        </p>
+        <div class="run-context" aria-label="Current run details">
+          <span id="scenario-name" class="context-value">Loading scenario</span>
+          <span class="context-divider" aria-hidden="true"></span>
+          <span>Seed <span id="seed" class="context-value">—</span></span>
+          <span class="context-divider" aria-hidden="true"></span>
+          <span id="strategy-name">Loading strategy</span>
+        </div>
+      </div>
+
+      <section class="book-card" aria-labelledby="book-title">
+        <div class="book-heading">
+          <div>
+            <p class="section-kicker">End-of-run book</p>
+            <h2 id="book-title">Top of book</h2>
+          </div>
+          <span class="run-tag">Market snapshot</span>
+        </div>
+        <div class="quote-grid">
+          <div class="quote-side bid">
+            <span class="quote-side-label">Best bid</span>
+            <strong id="bid" class="quote-price">—</strong>
+          </div>
+          <div class="quote-side ask">
+            <span class="quote-side-label">Best ask</span>
+            <strong id="ask" class="quote-price">—</strong>
+          </div>
+        </div>
+        <div class="spread-summary">
+          <span>Quoted spread</span>
+          <span class="spread-rule" aria-hidden="true"></span>
+          <strong id="spread" class="context-value">—</strong>
+        </div>
+      </section>
+    </section>
+
+    <p id="snapshot-status" class="snapshot-status" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>Loading the simulation snapshot…</span>
+    </p>
+
+    <section aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">At a glance</p>
+          <h2 id="overview-title">Run overview</h2>
+        </div>
+        <p class="section-note">Values are from the completed simulation.</p>
+      </div>
+      <div class="metric-grid">
+        <article class="metric-card">
+          <p class="metric-card-label">Marked PnL</p>
+          <strong id="pnl" class="metric-value">—</strong>
+          <span id="realized-summary" class="metric-foot">Includes open inventory at final midpoint</span>
+        </article>
+        <article class="metric-card">
+          <p class="metric-card-label">Net inventory</p>
+          <strong id="inventory" class="metric-value">—</strong>
+          <span class="metric-foot">Agent position at the end of the run</span>
+        </article>
+        <article class="metric-card">
+          <p class="metric-card-label">Final midpoint</p>
+          <strong id="mid" class="metric-value">—</strong>
+          <span class="metric-foot">Closing reference price</span>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="activity-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">What happened</p>
+          <h2 id="activity-title">Run activity</h2>
+        </div>
+        <p class="section-note">Market flow and the agent’s executions.</p>
+      </div>
+      <div class="activity-grid">
+        <article class="activity-card">
+          <p class="activity-label">Market events</p>
+          <strong id="events" class="activity-value">—</strong>
+        </article>
+        <article class="activity-card">
+          <p class="activity-label">Market trades</p>
+          <strong id="trades" class="activity-value">—</strong>
+        </article>
+        <article class="activity-card">
+          <p class="activity-label">Agent fills</p>
+          <strong id="agent-fills" class="activity-value">—</strong>
+        </article>
+        <article class="activity-card">
+          <p class="activity-label">Agent volume · units</p>
+          <strong id="agent-volume" class="activity-value">—</strong>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="signals-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">Market conditions</p>
+          <h2 id="signals-title">Signals &amp; account</h2>
+        </div>
+        <p class="section-note">Indicators observed during this run.</p>
+      </div>
+      <div class="insights-grid">
+        <article class="panel" aria-labelledby="flow-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Flow monitor</p>
+              <h2 id="flow-title">How one-sided is the flow?</h2>
+              <p class="panel-caption">Higher toxicity and VPIN indicate more concentrated trading flow.</p>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span>Toxicity score</span>
+              <strong id="toxicity-label" class="meter-value">—</strong>
+            </div>
+            <div class="meter-track" role="meter" aria-label="Toxicity score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="toxicity-bar" class="meter-fill"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span>VPIN</span>
+              <strong id="vpin-label" class="meter-value">—</strong>
+            </div>
+            <div class="meter-track" role="meter" aria-label="VPIN" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="vpin-bar" class="meter-fill"></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel" aria-labelledby="detail-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">More context</p>
+              <h2 id="detail-title">Signals &amp; account</h2>
+              <p class="panel-caption">A compact view of flow, markout, and cash.</p>
+            </div>
+          </div>
+          <div class="signal-grid">
+            <div class="signal-tile">
+              <span class="signal-label">Order-flow imbalance</span>
+              <strong id="ofi" class="signal-value">—</strong>
+            </div>
+            <div class="signal-tile">
+              <span class="signal-label">Trade-sign imbalance</span>
+              <strong id="trade-sign" class="signal-value">—</strong>
+            </div>
+            <div class="signal-tile">
+              <span class="signal-label" title="Volume-weighted price move from fill to the future midpoint">1s markout · price move after fill</span>
+              <strong id="markout" class="signal-value">—</strong>
+            </div>
+            <div class="signal-tile">
+              <span class="signal-label">Realized PnL</span>
+              <strong id="realized-pnl" class="signal-value">—</strong>
+            </div>
+            <div class="signal-tile">
+              <span class="signal-label">Cash balance</span>
+              <strong id="cash" class="signal-value">—</strong>
+            </div>
+            <div class="signal-tile">
+              <span class="signal-label">Market volume · units</span>
+              <strong id="market-volume" class="signal-value">—</strong>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <aside class="risk-note" aria-label="Risk controls">
+      <span class="risk-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+          <path d="M12 3 19 6v5.3c0 4.4-2.8 7.7-7 9.7-4.2-2-7-5.3-7-9.7V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div>
+        <strong>Risk controls stay between strategy and orders.</strong>
+        <p>Inventory, price, order-size, message-rate, drawdown, and market-data checks are enforced by the simulator’s risk layer.</p>
+      </div>
+    </aside>
   </main>
+
+  <footer>
+    <span class="footer-status"><span class="tag-dot" aria-hidden="true"></span>Simulation environment · not a live exchange</span>
+    <span>Seeded run · reproducible by configuration</span>
+  </footer>
+
   <script>
-    fetch('/api/status').then(response => response.json()).then(data => {
-      const strategy = data.strategy === 'avellaneda_stoikov'
-        ? 'Avellaneda-Stoikov quoter'
-        : 'Fixed-spread baseline';
-      document.getElementById('status').textContent =
-        strategy + ' simulated against ' + data.scenario.replaceAll('_', ' ') + ' flow';
-      for (const key of ['seed', 'events', 'trades', 'agent_fills', 'agent_volume',
-                         'inventory', 'pnl', 'realized_pnl', 'cash', 'mid',
-                         'toxicity', 'order_flow_imbalance', 'vpin']) {
-        document.getElementById(key).textContent = data[key];
+    const formatNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+    const formatInteger = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+    function numeric(value) {
+      if (value === null || value === undefined || value === "") return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function numberText(value, integer = false) {
+      const parsed = numeric(value);
+      return parsed === null ? "—" : (integer ? formatInteger : formatNumber).format(parsed);
+    }
+
+    function signedText(value) {
+      const parsed = numeric(value);
+      if (parsed === null) return "—";
+      return `${parsed > 0 ? "+" : ""}${formatNumber.format(parsed)}`;
+    }
+
+    function titleCase(value) {
+      return String(value || "unknown")
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    }
+
+    function setValue(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    function setTone(element, value) {
+      const parsed = numeric(value);
+      element.classList.remove("value-positive", "value-negative", "value-neutral");
+      element.classList.add(parsed === null || parsed === 0
+        ? "value-neutral"
+        : parsed > 0 ? "value-positive" : "value-negative");
+    }
+
+    function setMeter(labelId, barId, value) {
+      const parsed = numeric(value);
+      const percent = parsed === null ? 0 : Math.max(0, Math.min(100, parsed * 100));
+      setValue(labelId, parsed === null ? "Unavailable" : `${formatNumber.format(percent)}%`);
+      const bar = document.getElementById(barId);
+      bar.style.width = `${percent}%`;
+      const meter = bar.parentElement;
+      meter.setAttribute("aria-valuenow", String(Math.round(percent)));
+    }
+
+    function renderSnapshot(data) {
+      if (!data || typeof data !== "object" || !data.strategy || !data.scenario) {
+        throw new Error("The status response is missing run details.");
       }
-      document.getElementById('markout').textContent =
-        data.markout_averages['1s'] ?? '-';
-      document.getElementById('bid').textContent = data.bid ?? '-';
-      document.getElementById('ask').textContent = data.ask ?? '-';
-    });
+      const requiredNumbers = [
+        "seed", "events", "trades", "agent_fills", "agent_volume", "market_volume",
+        "inventory", "pnl", "realized_pnl", "cash", "mid", "toxicity",
+        "order_flow_imbalance", "trade_sign_imbalance", "vpin",
+      ];
+      const missing = requiredNumbers.filter(
+        (key) => !Object.prototype.hasOwnProperty.call(data, key),
+      );
+      if (missing.length > 0) {
+        throw new Error(`The status response is missing: ${missing.join(", ")}.`);
+      }
+      const invalid = requiredNumbers.filter((key) => numeric(data[key]) === null);
+      if (invalid.length > 0) {
+        throw new Error(`The status response has invalid values for: ${invalid.join(", ")}.`);
+      }
+      if (!data.markout_averages || typeof data.markout_averages !== "object") {
+        throw new Error("The status response is missing markout data.");
+      }
+
+      const strategyNames = {
+        avellaneda_stoikov: "Avellaneda–Stoikov quoter",
+        fixed_spread: "Fixed-spread baseline",
+      };
+      setValue("scenario-name", `${titleCase(data.scenario)} flow`);
+      setValue("strategy-name", strategyNames[data.strategy] || titleCase(data.strategy));
+      setValue("seed", numberText(data.seed, true));
+
+      const pnl = numeric(data.pnl);
+      const inventory = numeric(data.inventory);
+      const mid = numeric(data.mid);
+      const realized = numeric(data.realized_pnl);
+      const markout = data.markout_averages && numeric(data.markout_averages["1s"]);
+
+      setValue("pnl", signedText(pnl));
+      setTone(document.getElementById("pnl"), pnl);
+      setValue("realized-summary", `Realized ${signedText(realized)} · marked at final midpoint`);
+      const inventoryUnits = inventory !== null && Math.abs(inventory) === 1 ? "unit" : "units";
+      setValue(
+        "inventory",
+        inventory === null
+          ? "—"
+          : `${inventory > 0 ? "+" : ""}${formatInteger.format(inventory)} ${inventoryUnits}`,
+      );
+      setTone(document.getElementById("inventory"), 0);
+      setValue("mid", numberText(mid));
+
+      setValue("events", numberText(data.events, true));
+      setValue("trades", numberText(data.trades, true));
+      setValue("agent-fills", numberText(data.agent_fills, true));
+      setValue("agent-volume", numberText(data.agent_volume, true));
+      setValue("market-volume", numberText(data.market_volume, true));
+      setValue("realized-pnl", signedText(realized));
+      setTone(document.getElementById("realized-pnl"), realized);
+      setValue("cash", numberText(data.cash));
+      setValue("ofi", signedText(data.order_flow_imbalance));
+      setValue("trade-sign", signedText(data.trade_sign_imbalance));
+      setValue("markout", signedText(markout));
+      setTone(document.getElementById("markout"), markout);
+      setMeter("toxicity-label", "toxicity-bar", data.toxicity);
+      setMeter("vpin-label", "vpin-bar", data.vpin);
+
+      const bid = numeric(data.bid);
+      const ask = numeric(data.ask);
+      setValue("bid", numberText(bid));
+      setValue("ask", numberText(ask));
+      setValue("spread", bid !== null && ask !== null ? numberText(ask - bid) : "Unavailable");
+
+      const status = document.getElementById("snapshot-status");
+      status.classList.remove("is-error");
+      status.querySelector("span:last-child").textContent =
+        `Snapshot ready · ${titleCase(data.scenario)} flow · ${numberText(data.events, true)} events`;
+      setValue("connection-label", "Ready");
+    }
+
+    async function loadSnapshot() {
+      const button = document.getElementById("refresh-button");
+      const status = document.getElementById("snapshot-status");
+      button.disabled = true;
+      button.classList.add("is-loading");
+      button.setAttribute("aria-busy", "true");
+      status.classList.remove("is-error");
+      status.querySelector("span:last-child").textContent = "Loading the simulation snapshot…";
+      setValue("connection-label", "Loading");
+
+      try {
+        const response = await fetch("/api/status", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Request failed (${response.status}).`);
+        renderSnapshot(await response.json());
+      } catch (error) {
+        status.classList.add("is-error");
+        status.querySelector("span:last-child").textContent =
+          `Could not load the simulation snapshot. ${error instanceof Error ? error.message : "Try refreshing."}`;
+        setValue("connection-label", "Unavailable");
+      } finally {
+        button.disabled = false;
+        button.classList.remove("is-loading");
+        button.removeAttribute("aria-busy");
+      }
+    }
+
+    document.getElementById("refresh-button").addEventListener("click", loadSnapshot);
+    loadSnapshot();
   </script>
 </body>
 </html>
