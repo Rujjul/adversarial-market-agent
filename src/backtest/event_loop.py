@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 import math
+from statistics import mean, pstdev
+from time import perf_counter_ns
 from typing import Any
 
 from src.adversaries.agents import AdversaryAction, create_adversary
@@ -30,6 +32,18 @@ class DemoMetrics:
     pnl: float
     realized_pnl: float
     final_mid: float
+    event_sharpe: float
+    max_drawdown: float
+    agent_order_submissions: int
+    filled_order_count: int
+    fill_rate: float
+    spread_capture_pnl: float
+    non_spread_pnl: float
+    unrealized_pnl: float
+    mean_inventory: float
+    inventory_std_dev: float
+    min_inventory: int
+    max_inventory: int
     toxicity: float
     order_flow_imbalance: float
     trade_sign_imbalance: float
@@ -60,6 +74,7 @@ def run_demo(
     config: dict[str, Any],
     events: int | None = None,
     scenario_name: str | None = None,
+    quote_latency_samples_ms: list[float] | None = None,
 ) -> tuple[Simulator, list[Trade], DemoMetrics]:
     if events is None:
         events = int(config["simulation"]["demo_events"])
@@ -151,6 +166,13 @@ def run_demo(
     trades: list[Trade] = []
     quote_cycle = 0
     fair_price = initial_mid
+    agent_order_submissions = 0
+    filled_order_ids: set[str] = set()
+    spread_capture_pnl = 0.0
+    equity_curve: list[float] = []
+    drawdown_curve: list[float] = []
+    inventory_curve: list[int] = []
+    latency_started_ns: int | None = None
 
     def agent_orders() -> tuple[Order, ...]:
         return tuple(
@@ -164,6 +186,10 @@ def run_demo(
         if snapshot.best_bid is not None and snapshot.best_ask is not None:
             return (snapshot.best_bid + snapshot.best_ask) / 2.0
         return fair_price
+
+    equity_curve.append(account.mark_to_market(current_mid()))
+    drawdown_curve.append(account.mark_to_market(current_mid()))
+    inventory_curve.append(account.inventory)
 
     def cancel_agent_orders() -> None:
         risk_manager.cancel_all(
@@ -181,6 +207,7 @@ def run_demo(
     def monitor_equity() -> None:
         if risk_manager.observe_equity(account.mark_to_market(current_mid())):
             cancel_agent_orders()
+        drawdown_curve.append(account.mark_to_market(current_mid()))
         risk_manager.assert_invariants(
             account.inventory,
             agent_orders(),
@@ -190,27 +217,50 @@ def run_demo(
     def record_market_state(
         new_trades: list[Trade],
         aggressor_side: Side | None = None,
+        reference_mid: float | None = None,
     ) -> None:
+        nonlocal spread_capture_pnl
         _record_trades(new_trades, trades, account)
         for trade in new_trades:
             agent_bought = trade.buy_order_id.startswith("agent-")
             agent_sold = trade.sell_order_id.startswith("agent-")
-            if agent_bought:
+            if (
+                agent_bought
+                and bool(config["signals"]["markout_enabled"])
+            ):
+                filled_order_ids.add(trade.buy_order_id)
+                if reference_mid is not None:
+                    spread_capture_pnl += (reference_mid - trade.price) * trade.size
                 markout_tracker.record_fill(
                     trade.timestamp, Side.BUY, trade.price, trade.size
                 )
-            elif agent_sold:
+            elif agent_bought:
+                filled_order_ids.add(trade.buy_order_id)
+                if reference_mid is not None:
+                    spread_capture_pnl += (reference_mid - trade.price) * trade.size
+            elif agent_sold and bool(config["signals"]["markout_enabled"]):
+                filled_order_ids.add(trade.sell_order_id)
+                if reference_mid is not None:
+                    spread_capture_pnl += (trade.price - reference_mid) * trade.size
                 markout_tracker.record_fill(
                     trade.timestamp, Side.SELL, trade.price, trade.size
                 )
+            elif agent_sold:
+                filled_order_ids.add(trade.sell_order_id)
+                if reference_mid is not None:
+                    spread_capture_pnl += (trade.price - reference_mid) * trade.size
         if new_trades and aggressor_side is not None:
             signal_engine.record_trades(new_trades, aggressor_side)
         signals = signal_engine.update_book(simulator.snapshot())
-        if signals.fair_value is not None:
+        if (
+            signals.fair_value is not None
+            and bool(config["signals"]["markout_enabled"])
+        ):
             markout_tracker.observe_mid(simulator.timestamp, current_mid())
         monitor_equity()
 
     def submit_strategy_order(order: Order) -> bool:
+        nonlocal agent_order_submissions
         existing = agent_orders()
         approved = risk_manager.authorize_order(
             order,
@@ -227,10 +277,15 @@ def run_demo(
             len(existing) + 1,
         ):
             return False
-        record_market_state(simulator.submit(approved))
+        agent_order_submissions += 1
+        reference_mid = current_mid()
+        record_market_state(
+            simulator.submit(approved),
+            reference_mid=reference_mid,
+        )
         return True
 
-    def refresh_quotes() -> None:
+    def _refresh_quotes() -> None:
         nonlocal quote_cycle
         if risk_manager.kill_switch_triggered:
             cancel_agent_orders()
@@ -247,13 +302,18 @@ def run_demo(
                 quoter.volatility,
                 signals.volatility * float(strategy_config["signal_volatility_scale"]),
             )
+            fair_price_for_quotes = (
+                signals.fair_value
+                if bool(strategy_config["use_microprice"])
+                else (snapshot.best_bid + snapshot.best_ask) / 2.0
+            )
             bid, ask = quoter.quote(
                 snapshot,
                 account.inventory,
                 simulator.timestamp,
                 tick_size,
                 prefix,
-                fair_price=signals.fair_value,
+                fair_price=fair_price_for_quotes,
                 volatility=volatility,
             )
         else:
@@ -264,8 +324,12 @@ def run_demo(
                 ask,
                 snapshot,
                 simulator.timestamp,
-                signals.toxicity,
-                signals.direction,
+                signals.toxicity
+                if bool(config["response_ladder"]["toxicity_enabled"])
+                else 0.0,
+                signals.direction
+                if bool(config["response_ladder"]["toxicity_enabled"])
+                else 0.0,
                 tick_size,
             )
         if not risk_manager.quote_prices_are_valid(bid, ask):
@@ -276,16 +340,34 @@ def run_demo(
                 if risk_manager.kill_switch_triggered:
                     break
 
+    def refresh_quotes() -> None:
+        nonlocal latency_started_ns
+        started = latency_started_ns
+        try:
+            _refresh_quotes()
+        finally:
+            if quote_latency_samples_ms is not None and started is not None:
+                quote_latency_samples_ms.append(
+                    (perf_counter_ns() - started) / 1_000_000.0
+                )
+            latency_started_ns = None
+
     def process_action(action: AdversaryAction) -> None:
+        nonlocal latency_started_ns
         for order in action.cancellations:
+            if quote_latency_samples_ms is not None:
+                latency_started_ns = perf_counter_ns()
             if simulator.cancel(order.order_id):
                 signal_engine.record_cancel(order.side, order.size, simulator.timestamp)
                 record_market_state([])
                 if scenario.get("respond_after_each_message", False):
                     refresh_quotes()
         for order in action.orders:
+            if quote_latency_samples_ms is not None:
+                latency_started_ns = perf_counter_ns()
+            reference_mid = current_mid()
             new_trades = simulator.submit(order)
-            record_market_state(new_trades, order.side)
+            record_market_state(new_trades, order.side, reference_mid)
             nonlocal market_data_timestamp
             market_data_timestamp = simulator.timestamp
             if scenario.get("respond_after_each_message", False):
@@ -327,6 +409,8 @@ def run_demo(
         if (event_index + 1) % quote_refresh_events == 0:
             market_data_timestamp = simulator.timestamp
             refresh_quotes()
+        equity_curve.append(account.mark_to_market(current_mid()))
+        inventory_curve.append(account.inventory)
 
     monitor_equity()
     snapshot = simulator.snapshot()
@@ -342,6 +426,26 @@ def run_demo(
         or trade.sell_order_id.startswith("agent-")
     ]
     final_signals = signal_engine.snapshot
+    event_pnls = [
+        current - previous
+        for previous, current in zip(equity_curve, equity_curve[1:])
+    ]
+    event_pnl_std_dev = pstdev(event_pnls) if event_pnls else 0.0
+    event_sharpe = (
+        mean(event_pnls) / event_pnl_std_dev
+        if event_pnl_std_dev > 0
+        else 0.0
+    )
+    peak_equity = drawdown_curve[0]
+    max_drawdown = 0.0
+    for equity in drawdown_curve:
+        peak_equity = max(peak_equity, equity)
+        max_drawdown = max(max_drawdown, peak_equity - equity)
+    unrealized_pnl = (
+        account.inventory * (final_mid - account.average_entry_price)
+        if account.inventory
+        else 0.0
+    )
     metrics = DemoMetrics(
         seed=seed,
         strategy=model,
@@ -356,6 +460,22 @@ def run_demo(
         pnl=account.pnl(final_mid),
         realized_pnl=account.realized_pnl,
         final_mid=final_mid,
+        event_sharpe=event_sharpe,
+        max_drawdown=max_drawdown,
+        agent_order_submissions=agent_order_submissions,
+        filled_order_count=len(filled_order_ids),
+        fill_rate=(
+            len(filled_order_ids) / agent_order_submissions
+            if agent_order_submissions
+            else 0.0
+        ),
+        spread_capture_pnl=spread_capture_pnl,
+        non_spread_pnl=account.pnl(final_mid) - spread_capture_pnl,
+        unrealized_pnl=unrealized_pnl,
+        mean_inventory=mean(inventory_curve),
+        inventory_std_dev=pstdev(inventory_curve),
+        min_inventory=min(inventory_curve),
+        max_inventory=max(inventory_curve),
         toxicity=final_signals.toxicity,
         order_flow_imbalance=final_signals.order_flow_imbalance,
         trade_sign_imbalance=final_signals.trade_sign_imbalance,

@@ -29,8 +29,10 @@ strategy:
   quote_size: 5
   quote_refresh_events: 5
   signal_volatility_scale: 0.2
+  use_microprice: true
 
 signals:
+  markout_enabled: true
   trade_imbalance_window: 20
   volume_bucket_size: 10
   vpin_window_buckets: 5
@@ -46,6 +48,7 @@ signals:
 
 response_ladder:
   enabled: true
+  toxicity_enabled: true
   widen_threshold: 0.25
   size_reduce_threshold: 0.4
   skew_threshold: 0.55
@@ -68,6 +71,31 @@ simulation:
     max_order_size: 3
 
 benchmark:
-  seed_start: 0
-  seed_count: 5
+  seed_start: 1000
+  seed_count: 50
+  events_per_run: 80
+  confidence_z_score: 1.96
+  scenarios:
+    - noise
+    - informed_flow
+    - momentum_ignition
+    - spoofing
+    - quote_stuffing
+    - regime_shock
+    - mixed_flow
+  baseline_variants:
+    - fixed_spread
+    - plain_as
+    - full_agent
+  ablation_scenarios:
+    - informed_flow
+  ablation_variants:
+    - no_toxicity
+    - no_markouts
+    - no_microprice
+    - no_ladder
+    - no_skew
+  markdown_report_path: docs/benchmark_results.md
+  csv_report_path: reports/m4_benchmark.csv
+  svg_report_path: reports/m4_pnl_delta.svg
 

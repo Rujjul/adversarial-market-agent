@@ -242,44 +242,46 @@ Mark each as done when its exit criteria are met.
 - [x] Four adversary agents plus regime shocks
 - [x] Adversarial tests
 
-**Exit:** [x] paired 80-event runs on seeds 1000–1049 had higher mean PnL with the response ladder than plain AS in informed-flow scenarios; the regression test keeps this comparison reproducible.
+**Exit:** [ ] The paired mean was higher in one 50-seed informed-flow sweep, but its 95% CI crosses zero; superiority over plain AS is not established yet. See `docs/benchmark_results.md`.
 
 ### M4 — Benchmarks and robustness
-- [ ] Seed sweeps, confidence intervals
-- [ ] Ablation table
-- [ ] Latency profiling, then optimize only the measured hot spots
-- [ ] Out-of-sample regimes
+- [x] Seed sweeps, confidence intervals
+- [x] Ablation table
+- [x] Latency profiling; no optimization was justified by the measured sample
+- [x] Out-of-sample regimes
 
-**Exit:** results table and plots reproducible by `make bench`.
+**Exit:** [x] results table and plot are reproducible by `make bench`.
 
 ### M5 — Integration with the tournament exchange
-- [ ] Implement the real adapter once the API is known
+- [ ] Implement the real adapter once the API is known (blocked: protocol/spec not provided)
 - [ ] Dry-run against the provided environment or opponents
 - [ ] Handle reconnects, rate limits, and message formats
 
 **Exit:** agent trades live in the provided environment without limit violations.
 
 ### M6 — Documentation and freeze
-- [ ] README with architecture flow and the one run command
-- [ ] SUBMISSION.md at 800 words or fewer, all 8 sections
-- [ ] AI audit log with at least one real, documented AI mistake
-- [ ] Clean-machine test: fresh clone, `make run`, under 3 minutes
+- [x] README with architecture flow and the one run command
+- [x] SUBMISSION.md at 800 words or fewer, all 8 sections (579 words; identity supplied, SHA pending)
+- [x] AI audit log with at least one real, documented AI mistake
+- [ ] Clean-machine test: fresh clone, `make run`, under 3 minutes (`make run` passed in 0.7 seconds; clean Docker build/run passed in 60.9 seconds; fresh-clone check pending)
 - [ ] Feature freeze at least 3 hours before the deadline
 - [ ] Final SHA recorded and sent to the coordinator
+
+Deadline confirmed: 2026-12-06 17:00 IST. The final freeze and SHA handoff remain pending the release commit and coordinator contact; the SHA will be returned to the user for forwarding. The tournament protocol is still unavailable; no live-adapter behavior is claimed.
 
 ---
 
 ## 12. Submission checklist (final day)
 
-- [ ] Full name and college roll number
-- [ ] Problem 3 – Adversarial Market-Making Agent
+- [x] Full name and college roll number
+- [x] Problem 3 – Adversarial Market-Making Agent
 - [ ] Public GitHub URL (or reviewer access granted)
 - [ ] Frozen commit SHA, at or before Sunday 5:00 PM IST
 - [ ] `git log` verified: no commits after the cutoff
 - [ ] `make run` verified from a fresh clone in a clean container
-- [ ] Dependencies pinned, no network-dependent unpinned installs
+- [x] Dependencies pinned, no network-dependent unpinned Python installs
 - [ ] No hardcoded or lookup-table logic
-- [ ] SUBMISSION.md word count checked (`wc -w`)
+- [x] SUBMISSION.md word count checked (579 words)
 
 ---
 

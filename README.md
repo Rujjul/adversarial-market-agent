@@ -1,49 +1,36 @@
 # Adversarial Market-Making Agent
 
-## Requirements
-
-- Python 3.12
-- GNU Make
-- `uv`
-- Docker for the container build
-
 ## Run
+
+Requires Python 3.12, `uv`, and GNU Make. Run the deterministic 500-event demo:
 
 ```powershell
 make run
 ```
 
-## Development
+The demo loads `config/default.yaml`, runs seeded market flow, and prints trades, fills, inventory,
+PnL, toxicity, markout, and final midpoint. Run the full benchmark separately with `make bench`.
 
-```powershell
-make test
-make lint
-make bench
+## Architecture
+
+```text
+market data and seeded simulator
+  -> exchange adapter interface
+  -> signal engine
+  -> Avellaneda–Stoikov strategy and toxicity response ladder
+  -> RiskManager (R1–R8 admission and cancellation controls)
+  -> simulator orders
 ```
 
-Open the simulator dashboard:
+The simulator is the only implemented exchange adapter. The live tournament adapter is blocked
+until its protocol is supplied. Every strategy order goes through the risk manager, which checks
+worst-case inventory including resting orders, price/size/order-count limits, message rate, drawdown,
+and market-data age. Market and strategy parameters are in `config/default.yaml`; adversarial
+regimes are in `config/scenarios/`.
 
-```powershell
-make ui
-```
+## Validation and UI
 
-For the container:
-
-```powershell
-make docker-build
-make docker-run
-```
-
-Deploy the dashboard to Vercel:
-
-```powershell
-vercel
-vercel --prod
-```
-
-Production is linked to the GitHub `main` branch. Pushing to `main` triggers a production deployment; pull requests trigger previews.
-
-The implementation uses a seeded deterministic simulator behind an exchange adapter interface. The strategy can issue orders only through the independent risk layer.
-
-The configured demo runs an Avellaneda–Stoikov quoter against seeded noise flow, applies the R1–R7 risk manager, and reports market activity, agent fills, inventory, PnL, toxicity signals, and markouts. Select a deterministic adversarial scenario with `run_demo(..., scenario_name="informed_flow")`; scenario definitions live in `config/scenarios/`. Set `strategy.model` to `fixed_spread` in `config/default.yaml` to run the M1 comparison baseline.
-
+Use `make test` and `make lint` for focused project validation. `make bench` runs the configured
+50-seed baseline and ablation sweeps and generates the [benchmark report](docs/benchmark_results.md),
+CSV, and PnL-delta plot. The simulator dashboard is available at
+https://adversarial-market-agent.vercel.app/.

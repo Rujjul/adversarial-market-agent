@@ -29,3 +29,18 @@ Record AI-assisted changes, generated bugs, validation performed, and fixes appl
 - Paired 80-event runs on seeds 1000–1049 showed a mean PnL improvement of 7.70 for the response ladder over plain AS in informed flow (31/50 wins). This comparison is also an adversarial regression test; it is not a substitute for the broader M4 benchmark suite.
 - Validation: 40 pytest tests passed; Ruff, mypy, the 500-event demo, smoke benchmark, and Docker build/run all passed.
 
+## M4 benchmarks and robustness
+
+- `make bench` now sweeps 50 paired seeds (1000–1049) over seven configured regimes and three baselines, plus five informed-flow ablations. It writes deterministic per-seed metrics, a Markdown summary with mean and paired 95% confidence intervals, and an SVG PnL-delta plot.
+- Reported PnL, unannualized event Sharpe, max drawdown, fill rate, spread-capture/residual PnL, realized/unrealized PnL, inventory distribution, markouts, and risk-message occupancy. The benchmark separately measures tick-to-quote wall latency, throughput, hardware/runtime, and a cProfile sample; timing is not included in deterministic simulation metrics.
+- The informed-flow full-agent delta is +7.70 on average, but the paired 95% CI [-6.21, 21.61] crosses zero. The data does not establish superiority over plain AS. Fixed-spread has higher mean PnL than AS in these simulator runs; no performance claim beyond these reproducible results is made.
+- Profile sample: quote-cycle work is dominated by simulator snapshots/book-size reads and signal updates. Measured full-agent throughput and quote latency did not justify adding optimization complexity.
+- Validation: 1300 benchmark runs completed; full pytest, Ruff, mypy, demo, and Docker validation passed.
+
+## M6 submission preparation
+
+- Replaced the submission placeholder with all eight required sections; it is 579 words and states the simulator-only scope and unresolved live protocol. Name, roll number, and frozen SHA remain placeholders pending user input and a final commit.
+- Reworked the README around the one-command run and architecture flow. The audit log retains concrete generated mistakes and their fixes from M1 and M3.
+- Validation: 44 pytest tests, Ruff, and mypy passed. A no-cache Docker build with the pinned base image and locked runtime dependencies, followed by the 500-event demo, completed in 60.9 seconds.
+- Installed GNU Make 4.4.1 from the versioned Windows package to validate the required entrypoints. `make run` passed in 0.7 seconds; `make test` passed all 44 tests and `make lint` passed Ruff and mypy. Fresh-clone verification is still pending.
+
