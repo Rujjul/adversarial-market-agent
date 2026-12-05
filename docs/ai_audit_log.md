@@ -39,8 +39,9 @@ Record AI-assisted changes, generated bugs, validation performed, and fixes appl
 
 ## M6 submission preparation
 
-- Replaced the submission placeholder with all eight required sections; it is 579 words and states the simulator-only scope and unresolved live protocol. Name, roll number, and frozen SHA remain placeholders pending user input and a final commit.
+- Replaced the submission placeholder with all eight required sections; it states the simulator-only scope and unresolved live protocol. The user's name, roll number, and freeze SHA are recorded.
 - Reworked the README around the one-command run and architecture flow. The audit log retains concrete generated mistakes and their fixes from M1 and M3.
 - Validation: 44 pytest tests, Ruff, and mypy passed. A no-cache Docker build with the pinned base image and locked runtime dependencies, followed by the 500-event demo, completed in 60.9 seconds.
-- Installed GNU Make 4.4.1 from the versioned Windows package to validate the required entrypoints. `make run` passed in 0.7 seconds; `make test` passed all 44 tests and `make lint` passed Ruff and mypy. Fresh-clone verification is still pending.
+- Installed GNU Make 4.4.1 from the versioned Windows package to validate the required entrypoints. In a fresh local clone, `make run` passed in 4.9 seconds and a no-cache Docker build/run completed in 60.4 seconds. `make test` passed all 44 tests and `make lint` passed Ruff and mypy.
+- Freeze candidate `1cb4ec1d011b3a980e8753d70d46b8e55a1f34f2` was created at 2026-12-05 16:57:47 IST, over 24 hours before the confirmed 2026-12-06 17:00 IST deadline. Coordinator handoff remains pending; no contact or issue was provided.
 

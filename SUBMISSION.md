@@ -6,7 +6,7 @@
 
 **Repository:** https://github.com/Rujjul/adversarial-market-agent
 
-**Frozen commit SHA:** [record after freeze commit]
+**Frozen commit SHA:** `1cb4ec1d011b3a980e8753d70d46b8e55a1f34f2`
 
 ## 1. Problem
 

@@ -261,13 +261,13 @@ Mark each as done when its exit criteria are met.
 
 ### M6 — Documentation and freeze
 - [x] README with architecture flow and the one run command
-- [x] SUBMISSION.md at 800 words or fewer, all 8 sections (579 words; identity supplied, SHA pending)
+- [x] SUBMISSION.md at 800 words or fewer, all 8 sections (573 words; identity and freeze SHA recorded)
 - [x] AI audit log with at least one real, documented AI mistake
-- [ ] Clean-machine test: fresh clone, `make run`, under 3 minutes (`make run` passed in 0.7 seconds; clean Docker build/run passed in 60.9 seconds; fresh-clone check pending)
-- [ ] Feature freeze at least 3 hours before the deadline
+- [x] Clean-machine test: fresh clone, `make run`, under 3 minutes (fresh-clone `make run`: 4.9 seconds; clean Docker build/run from that clone: 60.4 seconds)
+- [x] Feature freeze at least 3 hours before the deadline (freeze commit `1cb4ec1d011b3a980e8753d70d46b8e55a1f34f2`, 2026-12-05 16:57:47 IST; deadline 2026-12-06 17:00 IST)
 - [ ] Final SHA recorded and sent to the coordinator
 
-Deadline confirmed: 2026-12-06 17:00 IST. The final freeze and SHA handoff remain pending the release commit and coordinator contact; the SHA will be returned to the user for forwarding. The tournament protocol is still unavailable; no live-adapter behavior is claimed.
+Deadline confirmed: 2026-12-06 17:00 IST. The freeze SHA is recorded in `SUBMISSION.md`; coordinator handoff remains pending because no coordinator contact or repository issue was supplied. The tournament protocol is still unavailable; no live-adapter behavior is claimed.
 
 ---
 
@@ -275,13 +275,13 @@ Deadline confirmed: 2026-12-06 17:00 IST. The final freeze and SHA handoff remai
 
 - [x] Full name and college roll number
 - [x] Problem 3 – Adversarial Market-Making Agent
-- [ ] Public GitHub URL (or reviewer access granted)
-- [ ] Frozen commit SHA, at or before Sunday 5:00 PM IST
+- [x] Public GitHub URL (or reviewer access granted)
+- [x] Frozen commit SHA, at or before 2026-12-06 17:00 IST
 - [ ] `git log` verified: no commits after the cutoff
-- [ ] `make run` verified from a fresh clone in a clean container
+- [x] `make run` verified from a fresh clone; clean Docker build/run also passed
 - [x] Dependencies pinned, no network-dependent unpinned Python installs
 - [ ] No hardcoded or lookup-table logic
-- [x] SUBMISSION.md word count checked (579 words)
+- [x] SUBMISSION.md word count checked (573 words)
 
 ---
 
