@@ -685,7 +685,7 @@
         <article class="metric-card">
           <p class="metric-card-label">Net inventory</p>
           <strong id="inventory" class="metric-value">—</strong>
-          <span class="metric-foot">Agent position at the end of the run</span>
+          <span id="inventory-context" class="metric-foot">Signed position; negative means short</span>
         </article>
         <article class="metric-card">
           <p class="metric-card-label">Final midpoint</p>
@@ -872,7 +872,8 @@
       }
       const requiredNumbers = [
         "seed", "events", "trades", "agent_fills", "agent_volume", "market_volume",
-        "inventory", "pnl", "realized_pnl", "cash", "mid", "toxicity",
+        "agent_buy_volume", "agent_sell_volume", "open_bid_volume", "open_ask_volume",
+        "inventory", "pnl", "realized_pnl", "cash", "starting_cash", "mid", "toxicity",
         "order_flow_imbalance", "trade_sign_imbalance", "vpin",
       ];
       const missing = requiredNumbers.filter(
@@ -885,8 +886,53 @@
       if (invalid.length > 0) {
         throw new Error(`The status response has invalid values for: ${invalid.join(", ")}.`);
       }
+      const countFields = [
+        "seed", "events", "trades", "agent_fills", "agent_volume", "market_volume",
+        "agent_buy_volume", "agent_sell_volume", "open_bid_volume", "open_ask_volume",
+      ];
+      const invalidCounts = countFields.filter((key) => {
+        const value = numeric(data[key]);
+        return !Number.isSafeInteger(value) || value < 0;
+      });
+      if (invalidCounts.length > 0) {
+        throw new Error(`The status response has invalid counts for: ${invalidCounts.join(", ")}.`);
+      }
       if (!data.markout_averages || typeof data.markout_averages !== "object") {
         throw new Error("The status response is missing markout data.");
+      }
+
+      const expectedInventory = data.agent_buy_volume - data.agent_sell_volume;
+      if (expectedInventory !== data.inventory) {
+        throw new Error("The status response has inconsistent inventory and trade volumes.");
+      }
+      if (data.agent_buy_volume + data.agent_sell_volume !== data.agent_volume) {
+        throw new Error("The status response has inconsistent agent trade volume.");
+      }
+      if (data.agent_fills > data.trades || data.agent_volume > data.market_volume) {
+        throw new Error("The status response has inconsistent market and agent totals.");
+      }
+      if (data.mid <= 0 || data.starting_cash <= 0) {
+        throw new Error("The status response has a non-positive account or market reference.");
+      }
+      const expectedPnl = data.cash + data.inventory * data.mid - data.starting_cash;
+      if (Math.abs(data.pnl - expectedPnl) > 0.000001) {
+        throw new Error("The status response has inconsistent marked PnL.");
+      }
+      if (
+        data.toxicity < 0 || data.toxicity > 1 ||
+        data.vpin < 0 || data.vpin > 1 ||
+        Math.abs(data.order_flow_imbalance) > 1 ||
+        Math.abs(data.trade_sign_imbalance) > 1
+      ) {
+        throw new Error("The status response has a signal outside its valid range.");
+      }
+      for (const side of ["bid", "ask"]) {
+        if (data[side] !== null && (numeric(data[side]) === null || data[side] <= 0)) {
+          throw new Error(`The status response has an invalid ${side} price.`);
+        }
+      }
+      if (data.bid !== null && data.ask !== null && data.bid >= data.ask) {
+        throw new Error("The status response has a crossed or locked top of book.");
       }
 
       const strategyNames = {
@@ -902,6 +948,9 @@
       const mid = numeric(data.mid);
       const realized = numeric(data.realized_pnl);
       const markout = data.markout_averages && numeric(data.markout_averages["1s"]);
+      const lowPosition = inventory - data.open_ask_volume;
+      const highPosition = inventory + data.open_bid_volume;
+      const positionSide = inventory > 0 ? "Net long" : inventory < 0 ? "Net short" : "Flat position";
 
       setValue("pnl", signedText(pnl));
       setTone(document.getElementById("pnl"), pnl);
@@ -914,6 +963,10 @@
           : `${inventory > 0 ? "+" : ""}${formatInteger.format(inventory)} ${inventoryUnits}`,
       );
       setTone(document.getElementById("inventory"), 0);
+      setValue(
+        "inventory-context",
+        `${positionSide}: ${numberText(data.agent_sell_volume, true)} sold · ${numberText(data.agent_buy_volume, true)} bought; resting-order range ${signedText(lowPosition)} to ${signedText(highPosition)} units`,
+      );
       setValue("mid", numberText(mid));
 
       setValue("events", numberText(data.events, true));
